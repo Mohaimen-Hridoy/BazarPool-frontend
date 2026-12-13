@@ -4,7 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import { Campaign } from '@/types';
 import { useLanguage } from '@/lib/i18n';
-import { MapPin, Clock, Users, ArrowRight, Lock, CheckCircle2 } from 'lucide-react';
+import { ProductImage } from '@/components/ProductImage';
+import { MapPin, Clock, ArrowRight, Lock, CheckCircle2 } from 'lucide-react';
 
 interface CampaignCardProps {
   campaign: Campaign;
@@ -12,14 +13,9 @@ interface CampaignCardProps {
 }
 
 export const CampaignCard: React.FC<CampaignCardProps> = ({ campaign, onCommitClick }) => {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const isLocked = campaign.status === 'LOCKED';
-  const isExpired = campaign.status === 'EXPIRED' || campaign.status === 'REFUNDED';
   const isFulfilled = campaign.status === 'COMPLETED' || campaign.status === 'AT_HUB';
-
-  const defaultImage =
-    campaign.product.images?.[0] ||
-    'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80';
 
   const daysLeft = Math.max(
     0,
@@ -33,8 +29,8 @@ export const CampaignCard: React.FC<CampaignCardProps> = ({ campaign, onCommitCl
       <div>
         {/* Card Header Image & Status Tag */}
         <div className="relative h-48 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-          <img
-            src={defaultImage}
+          <ProductImage
+            src={campaign.product.images?.[0]}
             alt={campaign.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />

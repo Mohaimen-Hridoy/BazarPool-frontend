@@ -1,36 +1,31 @@
 'use client';
 
 import React, { useState, useEffect, Suspense } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Campaign } from '@/types';
 import { ApiClient } from '@/lib/api';
 import { useLanguage } from '@/lib/i18n';
 import { CommitmentModal } from '@/components/CommitmentModal';
+import { ProductImage } from '@/components/ProductImage';
 import {
   ArrowLeft,
   MapPin,
   Clock,
   ShieldCheck,
-  Users,
   Lock,
   CheckCircle2,
   AlertCircle,
   Truck,
   Building,
-  UserCheck,
-  Phone,
   Sparkles,
-  MessageCircle,
-  Send,
+  Mail,
   Navigation,
   ExternalLink,
-  Radio,
 } from 'lucide-react';
 
 function CampaignDetailsContent() {
   const params = useParams();
-  const router = useRouter();
   const { t, language } = useLanguage();
   const campaignId = params.id as string;
 
@@ -38,37 +33,6 @@ function CampaignDetailsContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showCommitModal, setShowCommitModal] = useState(false);
-
-  // Community Q&A State
-  const [questions, setQuestions] = useState([
-    {
-      id: 1,
-      user: 'Rahim (Hostel Mess Manager)',
-      question:
-        language === 'bn'
-          ? 'চালের আর্দ্রতা ও পলিশের মান কেমন? বস্তার প্যাকেজিং কি ওয়াটারপ্রুফ?'
-          : 'What is the moisture grade and polish? Is the bulk sack waterproof?',
-      answer:
-        language === 'bn'
-          ? 'এটি দিনাজপুর থেকে সরাসরি আনা শতভাগ অটো-মিল্ড মিনিকেট। ১২% এর নিচে আর্দ্রতা এবং ডাবল-লেয়ার নিরাপদ বস্তায় সিল করা।'
-          : '100% freshly auto-milled Dinajpur Miniket, export grade moisture under 12% in double-layer moisture-proof woven sacks.',
-      time: '2 hours ago',
-    },
-    {
-      id: 2,
-      user: 'Tanvir (Student Coordinator)',
-      question:
-        language === 'bn'
-          ? 'অফিস বা ক্লাসের পর রাত ৮টার দিকে কি পিকআপ করা যাবে?'
-          : 'Can community members pick up in the evening after 8 PM?',
-      answer:
-        language === 'bn'
-          ? 'হ্যাঁ, আমাদের প্রতিটি স্থানীয় কমিউনিটি হাব রাত ৯:৩০ পর্যন্ত খোলা থাকে।'
-          : 'Yes, designated neighborhood hubs stay open until 9:30 PM for smooth collection.',
-      time: '5 hours ago',
-    },
-  ]);
-  const [newQuestionText, setNewQuestionText] = useState('');
 
   const fetchCampaign = async () => {
     try {
@@ -123,25 +87,6 @@ function CampaignDetailsContent() {
     };
   }, [campaignId]);
 
-  const handlePostQuestion = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newQuestionText.trim()) return;
-    setQuestions((prev) => [
-      {
-        id: Date.now(),
-        user: 'Community Member',
-        question: newQuestionText.trim(),
-        answer:
-          language === 'bn'
-            ? 'ধন্যবাদ! সরবরাহকারী বা হাব লিড শীঘ্রই উত্তর দেবেন।'
-            : 'Thank you! The verified wholesale supplier will answer shortly.',
-        time: 'Just now',
-      },
-      ...prev,
-    ]);
-    setNewQuestionText('');
-  };
-
   if (loading) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center space-y-4">
@@ -168,10 +113,6 @@ function CampaignDetailsContent() {
     );
   }
 
-  const defaultImage =
-    campaign.product.images?.[0] ||
-    'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80';
-
   const daysLeft = Math.max(
     0,
     Math.ceil(
@@ -182,7 +123,6 @@ function CampaignDetailsContent() {
   const isLocked = campaign.status === 'LOCKED';
   const isFulfilled = campaign.status === 'COMPLETED' || campaign.status === 'AT_HUB';
   const isExpired = campaign.status === 'EXPIRED' || campaign.status === 'REFUNDED';
-
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-8">
@@ -204,8 +144,8 @@ function CampaignDetailsContent() {
           <div className="lg:col-span-2 space-y-6">
             {/* Hero Image Container */}
             <div className="relative h-80 sm:h-96 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-md bg-slate-900">
-              <img
-                src={defaultImage}
+              <ProductImage
+                src={campaign.product.images?.[0]}
                 alt={campaign.title}
                 className="w-full h-full object-cover"
               />
@@ -372,59 +312,15 @@ function CampaignDetailsContent() {
               </div>
             )}
 
-            {/* Community Q&A / Discussion Thread */}
-            <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <MessageCircle className="w-5 h-5 text-emerald-600" />
-                  <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                    {language === 'bn' ? 'কমিউনিটি আলোচনা ও প্রশ্নোত্তর' : 'Community Discussion & Q&A'}
-                  </h3>
-                </div>
-                <span className="text-xs text-slate-400">{questions.length} questions</span>
-              </div>
-
-              {/* Ask Question Input */}
-              <form onSubmit={handlePostQuestion} className="flex gap-2">
-                <input
-                  type="text"
-                  value={newQuestionText}
-                  onChange={(e) => setNewQuestionText(e.target.value)}
-                  placeholder={
-                    language === 'bn'
-                      ? 'পণ্য, মান বা সংগ্রহ সম্পর্কে প্রশ্ন জিজ্ঞাসা করুন...'
-                      : 'Ask a question about commodity quality, delivery schedule...'
-                  }
-                  className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-                <button
-                  type="submit"
-                  disabled={!newQuestionText.trim()}
-                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition disabled:opacity-40"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  {language === 'bn' ? 'পোস্ট করুন' : 'Post'}
-                </button>
-              </form>
-
-              {/* Discussion List */}
-              <div className="space-y-3 pt-2 divide-y divide-slate-100 dark:divide-slate-800">
-                {questions.map((q) => (
-                  <div key={q.id} className="pt-3 space-y-1.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-800 dark:text-slate-200">{q.user}</span>
-                      <span className="text-[10px] text-slate-400">{q.time}</span>
-                    </div>
-                    <p className="text-slate-600 dark:text-slate-400 font-medium">Q: {q.question}</p>
-                    <div className="pl-3 border-l-2 border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20 p-2 rounded-r-xl">
-                      <p className="text-emerald-800 dark:text-emerald-300 font-semibold">
-                        A: {q.answer}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            {campaign.supplier?.email && (
+              <a
+                href={`mailto:${campaign.supplier.email}?subject=${encodeURIComponent(campaign.title)}`}
+                className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-emerald-500 hover:text-emerald-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+              >
+                <Mail className="h-4 w-4" />
+                {language === 'bn' ? 'সাপ্লায়ারকে ইমেইল করুন' : 'Email the supplier'}
+              </a>
+            )}
           </div>
 
           {/* Right Column (1 Col): Pricing, Pool Progress, and Commit Action */}

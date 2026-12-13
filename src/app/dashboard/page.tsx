@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/authContext';
 import { useLanguage } from '@/lib/i18n';
 import { ApiClient } from '@/lib/api';
+import { ProductImage } from '@/components/ProductImage';
 import { Commitment, Campaign, Product, PickupHub, AdminStats } from '@/types';
 import {
   Wallet,
@@ -271,7 +272,7 @@ function DashboardContent() {
         description: newProductData.description,
         category: newProductData.category,
         unit: newProductData.unit,
-        images: imagesArray.length > 0 ? imagesArray : ['https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80'],
+        images: imagesArray,
       });
 
       if (res.success) {
@@ -667,8 +668,8 @@ function DashboardContent() {
                     className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3"
                   >
                     <div className="h-36 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800">
-                      <img
-                        src={prod.images?.[0] || 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80'}
+                      <ProductImage
+                        src={prod.images?.[0]}
                         alt={prod.title}
                         className="w-full h-full object-cover"
                       />
@@ -1121,7 +1122,7 @@ function DashboardContent() {
                   type="url"
                   value={newProductData.images}
                   onChange={(e) => setNewProductData({ ...newProductData, images: e.target.value })}
-                  placeholder="https://images.unsplash.com/..."
+                  placeholder="Optional product image URL"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                 />
               </div>
