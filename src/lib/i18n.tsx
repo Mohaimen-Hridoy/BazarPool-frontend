@@ -90,7 +90,7 @@ export const translations = {
 
     // MFS / Wallet Top-Up
     topUpTitle: 'Recharge Virtual Wallet',
-    topUpSub: 'Simulate instant deposit or test automated MFS payment webhook',
+    topUpSub: 'Continue to bKash and return after payment; your wallet is credited only after confirmation.',
     mfsInstantMethod: 'Select Payment Method',
     payWithBkash: 'bKash Instant',
     payWithNagad: 'Nagad Direct',
@@ -199,7 +199,7 @@ export const translations = {
 
     // MFS / Wallet Top-Up
     topUpTitle: 'ভার্চুয়াল ওয়ালেট রিচার্জ',
-    topUpSub: 'সরাসরি মোবাইল ব্যাংকিং বা টেস্ট এমএফএস পেমেন্টের মাধ্যমে ওয়ালেটে টাকা যোগ করুন',
+    topUpSub: 'bKash-এ পেমেন্ট সম্পন্ন করে ফিরে আসুন; নিশ্চিত হওয়ার পরই ওয়ালেটে টাকা যোগ হবে।',
     mfsInstantMethod: 'পেমেন্ট মাধ্যম বেছে নিন',
     payWithBkash: 'বিকাশ ইনস্ট্যান্ট',
     payWithNagad: 'নগদ ডিরেক্ট',

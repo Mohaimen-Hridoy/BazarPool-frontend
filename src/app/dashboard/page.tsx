@@ -48,12 +48,8 @@ function DashboardContent() {
   const [loading, setLoading] = useState(false);
   const [selectedQrOrder, setSelectedQrOrder] = useState<any | null>(null);
 
-  // MFS Top Up state
   const [showMfsModal, setShowMfsModal] = useState(false);
-  const [mfsMethod, setMfsMethod] = useState<'BKASH' | 'NAGAD' | 'CARD'>('BKASH');
   const [mfsAmount, setMfsAmount] = useState<number>(3000);
-  const [mfsPhone, setMfsPhone] = useState<string>('01711002233');
-  const [mfsTrxId, setMfsTrxId] = useState<string>(`TRX${Math.floor(100000 + Math.random() * 900000)}`);
   const [mfsLoading, setMfsLoading] = useState(false);
 
   // New Campaign Form state
@@ -145,40 +141,19 @@ function DashboardContent() {
 
   const handleMfsCheckout = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (mfsAmount <= 0) {
-      alert('Please enter a valid recharge amount');
+    if (!Number.isFinite(mfsAmount) || mfsAmount < 50) {
+      alert('Please enter a top-up amount of at least ৳50.');
       return;
     }
     setMfsLoading(true);
     try {
-      const res = await ApiClient.post<any>('/wallet/mfs-checkout', {
+      const res = await ApiClient.post<{ bkashURL: string }>('/wallet/bkash/checkout', {
         amount: Number(mfsAmount),
-        method: mfsMethod,
-        senderNumber: mfsPhone,
-        senderTrxId: mfsTrxId,
       });
-      if (res.success) {
-        alert(res.message || `৳${mfsAmount.toLocaleString()} credited successfully!`);
-        setShowMfsModal(false);
-        setMfsTrxId(`TRX${Math.floor(100000 + Math.random() * 900000)}`);
-        await refreshUser();
-        fetchData();
-      }
+      if (!res.data?.bkashURL) throw new Error('bKash did not return a checkout URL.');
+      window.location.assign(res.data.bkashURL);
     } catch (err: any) {
-      alert(err.message || 'MFS payment failed');
-    } finally {
-      setMfsLoading(false);
-    }
-  };
-
-  const handleSimulateTopUp = async (amount: number = 3000) => {
-    setMfsLoading(true);
-    try {
-      await ApiClient.post('/wallet/top-up', { amount });
-      await refreshUser();
-      alert(`৳${amount.toLocaleString()} added to your virtual wallet balance.`);
-    } catch (err: any) {
-      alert(err.message || 'Top-up failed');
+      alert(err.message || 'Could not start bKash checkout.');
     } finally {
       setMfsLoading(false);
     }
@@ -321,9 +296,33 @@ function DashboardContent() {
     );
   }
 
+  const paymentStatus = searchParams.get('payment');
+  const paymentNotice =
+    paymentStatus === 'success'
+      ? 'bKash confirmed your payment and the wallet has been updated.'
+      : paymentStatus === 'pending'
+        ? 'Payment is still being verified. The wallet has not been credited yet; refresh in a moment.'
+        : paymentStatus === 'failed'
+          ? 'bKash payment was not confirmed. No money was added to the wallet.'
+          : paymentStatus === 'cancelled'
+            ? 'bKash checkout was cancelled. No money was added to the wallet.'
+            : null;
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-8">
+        {paymentNotice && (
+          <div
+            role="status"
+            className={`rounded-2xl border px-4 py-3 text-sm ${
+              paymentStatus === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
+                : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
+            }`}
+          >
+            {paymentNotice}
+          </div>
+        )}
         {/* Header & Wallet Summary */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <div>
@@ -1283,7 +1282,7 @@ function DashboardContent() {
         </div>
       )}
 
-      {/* MODAL 5: MFS Instant Wallet Recharge */}
+      {/* MODAL 5: bKash wallet top-up */}
       {showMfsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl relative">
@@ -1296,7 +1295,7 @@ function DashboardContent() {
 
             <div className="mb-4">
               <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">
-                MFS Payment Gateway
+                Secure bKash Checkout
               </span>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">
                 {t.topUpTitle}
@@ -1307,53 +1306,6 @@ function DashboardContent() {
             </div>
 
             <form onSubmit={handleMfsCheckout} className="space-y-4">
-              {/* Payment Method Tabs */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                  {t.mfsInstantMethod}
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setMfsMethod('BKASH')}
-                    className={`p-3 rounded-2xl border text-center transition flex flex-col items-center gap-1.5 ${
-                      mfsMethod === 'BKASH'
-                        ? 'border-pink-500 bg-pink-50 text-pink-700 dark:bg-pink-950/40 dark:text-pink-300 font-bold'
-                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    <Smartphone className="w-4 h-4 text-pink-600" />
-                    <span className="text-xs">bKash</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setMfsMethod('NAGAD')}
-                    className={`p-3 rounded-2xl border text-center transition flex flex-col items-center gap-1.5 ${
-                      mfsMethod === 'NAGAD'
-                        ? 'border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300 font-bold'
-                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    <Smartphone className="w-4 h-4 text-orange-600" />
-                    <span className="text-xs">Nagad</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setMfsMethod('CARD')}
-                    className={`p-3 rounded-2xl border text-center transition flex flex-col items-center gap-1.5 ${
-                      mfsMethod === 'CARD'
-                        ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 font-bold'
-                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    <CreditCard className="w-4 h-4 text-blue-600" />
-                    <span className="text-xs">Card</span>
-                  </button>
-                </div>
-              </div>
-
               {/* Amount Presets */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
@@ -1387,39 +1339,9 @@ function DashboardContent() {
                 />
               </div>
 
-              {/* Phone / Reference */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-500 mb-1">
-                    Mobile Number
-                  </label>
-                  <input
-                    type="text"
-                    value={mfsPhone}
-                    onChange={(e) => setMfsPhone(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white outline-none"
-                    placeholder="017xxxxxxxx"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-500 mb-1">
-                    TrxID Reference
-                  </label>
-                  <input
-                    type="text"
-                    value={mfsTrxId}
-                    onChange={(e) => setMfsTrxId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-mono text-slate-900 dark:text-white outline-none"
-                    placeholder="TRX..."
-                    required
-                  />
-                </div>
-              </div>
-
               <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-100 dark:border-slate-800 flex items-center gap-2 text-[11px] text-slate-500">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Simulated Sandbox Payment: Instantly credits your ledger without real deduction.</span>
+                <span>You will be redirected to bKash. Your wallet is credited only after bKash confirms payment.</span>
               </div>
 
               <button
@@ -1428,7 +1350,7 @@ function DashboardContent() {
                 className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/30 transition disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 <Zap className="w-4 h-4" />
-                {mfsLoading ? 'Processing MFS Transaction...' : `${t.confirmRecharge} (৳${mfsAmount.toLocaleString()})`}
+                {mfsLoading ? 'Opening bKash...' : `Continue to bKash (৳${mfsAmount.toLocaleString()})`}
               </button>
             </form>
           </div>

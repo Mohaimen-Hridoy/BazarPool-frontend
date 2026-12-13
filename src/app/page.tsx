@@ -95,7 +95,12 @@ export default function Home() {
     };
   }, [language]);
 
-  const categories = ['ALL', 'Grains & Rice', 'Edible Oils', 'Dairy & Poultry', 'Pulses & Spices'];
+  const categories = [
+    'ALL',
+    ...Array.from(new Set(campaigns.map((campaign) => campaign.product?.category).filter(Boolean))).sort(
+      (a, b) => a.localeCompare(b)
+    ),
+  ];
 
   // Extract unique cities from active campaigns
   const cities = ['ALL', ...Array.from(new Set(campaigns.map((c) => c.pickupHub?.city).filter(Boolean)))];

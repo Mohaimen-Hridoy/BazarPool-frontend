@@ -64,8 +64,8 @@ export const CommitmentModal: React.FC<CommitmentModalProps> = ({
     if (!isBalanceSufficient) {
       setError(
         language === 'bn'
-          ? 'পর্যাপ্ত ওয়ালেট ব্যালেন্স নেই। অনুগ্রহ করে bKash দিয়ে টপ-আপ করুন।'
-          : 'Insufficient wallet balance. Please simulate a top-up first.'
+        ? 'পর্যাপ্ত ওয়ালেট ব্যালেন্স নেই। অনুগ্রহ করে bKash দিয়ে টপ-আপ করুন।'
+        : 'Insufficient wallet balance. Please top up through bKash first.'
       );
       return;
     }
@@ -93,12 +93,12 @@ export const CommitmentModal: React.FC<CommitmentModalProps> = ({
     }
   };
 
-  const handleSimulateTopUp = async () => {
+  const handleBkashTopUp = async () => {
     if (!user) {
       setError(
         language === 'bn'
           ? 'ওয়ালেট টপ-আপ করার জন্য আগে আপনার অ্যাকাউন্টে লগইন করুন।'
-          : 'Please sign in first to top up your virtual wallet.'
+          : 'Please sign in first to top up your wallet.'
       );
       return;
     }
@@ -106,15 +106,13 @@ export const CommitmentModal: React.FC<CommitmentModalProps> = ({
     setTopUpLoading(true);
     setError(null);
     try {
-      await ApiClient.post('/wallet/mfs-checkout', {
+      const res = await ApiClient.post<{ bkashURL: string }>('/wallet/bkash/checkout', {
         amount: Math.max(3000, totalCost - userBalance),
-        method: 'BKASH',
-        senderNumber: '01700000000',
-        senderTrxId: `TRX${Date.now().toString().slice(-6)}`,
       });
-      await refreshUser();
+      if (!res.data?.bkashURL) throw new Error('bKash did not return a checkout URL.');
+      window.location.assign(res.data.bkashURL);
     } catch (err: any) {
-      setError(err.message || 'Top up simulation failed.');
+      setError(err.message || 'Could not start bKash checkout.');
     } finally {
       setTopUpLoading(false);
     }
@@ -264,12 +262,12 @@ export const CommitmentModal: React.FC<CommitmentModalProps> = ({
                 {!isBalanceSufficient && (
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={handleSimulateTopUp}
+                      onClick={handleBkashTopUp}
                       disabled={topUpLoading}
                       className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 font-bold text-[11px] hover:bg-pink-100 transition border border-pink-200 dark:border-pink-800 disabled:opacity-50"
                     >
                       <Zap className="w-3.5 h-3.5" />
-                      {topUpLoading ? '...' : `⚡ bKash Top-Up`}
+                      {topUpLoading ? '...' : `⚡ Top up with bKash`}
                     </button>
                   </div>
                 )}
